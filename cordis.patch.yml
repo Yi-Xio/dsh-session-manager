@@ -1,0 +1,6 @@
+# dsh-workspace-manager bundle patch.
+# Installed from a local directory via the Plugins page; not published to npm.
+- insert:
+    - id: dsh-workspace-manager
+      name: 'dsh-workspace-manager'
+      config: {}

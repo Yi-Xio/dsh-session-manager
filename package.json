@@ -1,0 +1,105 @@
+{
+  "name": "dsh-workspace-manager",
+  "version": "0.1.0",
+  "private": true,
+  "description": "将 工作区 中 工作区、会话 与 可嵌套分组 组织成统一树，支持拖动排序、会话跨工作区迁移、会话安全删除 与 多设备工作区状态同步 | Organizes workspaces, sessions, and nested groups within a workspace into a unified tree, with drag-and-drop ordering, session moves between workspaces, safe session deletion, and cross-device workspace state sync",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "workspace",
+    "session",
+    "sidebar",
+    "group"
+  ],
+  "license": "MIT",
+  "icon": "./icon.svg",
+  "type": "module",
+  "engines": {
+    "node": ">=22.19.0",
+    "dsh": "0.3.0-rc.3"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./client": "./dist/client.cjs",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "docs",
+    "LICENSE",
+    "THIRD-PARTY-NOTICES.md"
+  ],
+  "dsh": {
+    "manifestVersion": 1,
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-session-status",
+        "@deepseek-ai/dsh-client-ui-context-menu"
+      ]
+    }
+  },
+  "scripts": {
+    "build": "tsdown",
+    "dev": "tsdown --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check": "tsc --noEmit && vitest run && tsdown",
+    "check:bundle": "node scripts/check-client-purity.mjs",
+    "check:locale": "node scripts/check-locale.mjs"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "~4.2.0"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/cordis": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "~4.2.0",
+    "@deepseek-ai/dsh-api-session-controller": "0.3.0-rc.3",
+    "@deepseek-ai/dsh-api-workspace-controller": "0.3.0-rc.3",
+    "@deepseek-ai/dsh-client-locale": "0.3.0-rc.3",
+    "@deepseek-ai/dsh-client-store": "0.3.0-rc.3",
+    "@deepseek-ai/dsh-client-ui-context-menu": "0.3.0-rc.3",
+    "@deepseek-ai/dsh-client-ui-layout": "0.3.0-rc.3",
+    "@deepseek-ai/dsh-client-ui-primitives": "0.3.0-rc.3",
+    "@deepseek-ai/dsh-client-ui-renderer": "0.3.0-rc.3",
+    "@deepseek-ai/dsh-client-ui-session": "0.3.0-rc.3",
+    "@deepseek-ai/dsh-client-ui-session-status": "0.3.0-rc.3",
+    "@deepseek-ai/dsh-client-ui-sidebar": "0.3.0-rc.3",
+    "@deepseek-ai/dsh-client-ui-slots": "0.3.0-rc.3",
+    "@deepseek-ai/dsh-client-ui-workspace": "0.3.0-rc.3",
+    "@deepseek-ai/dsh-host-webserver": "0.3.0-rc.3",
+    "@deepseek-ai/dsh-session": "0.3.0-rc.3",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.8",
+    "@types/node": "^22.15.0",
+    "@types/react": "~19.0.0",
+    "@types/react-dom": "~19.0.0",
+    "jsdom": "^30.1.3",
+    "lucide-react": "^1.94.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "tsdown": "^0.22.2",
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.11"
+  }
+}

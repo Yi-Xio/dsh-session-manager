@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300">
+  <!-- Original, text-free illustration: nested groups, workspaces and sessions in one sidebar tree, with a session being dragged into place. -->
+  <rect width="640" height="300" rx="24" fill="#eef3fb"/>
+
+  <!-- Sidebar panel -->
+  <rect x="68" y="26" width="516" height="260" rx="20" fill="#ccdaec" opacity="0.72"/>
+  <rect x="62" y="20" width="516" height="260" rx="20" fill="#ffffff" stroke="#d4deec" stroke-width="1.5"/>
+
+  <!-- Header: product icon, title and subtitle stand-ins, search and view options -->
+  <rect x="82" y="37" width="30" height="30" rx="9" fill="#2f6fed"/>
+  <rect x="89" y="43" width="16" height="4" rx="2" fill="#ffffff" opacity="0.95"/>
+  <rect x="89" y="50" width="16" height="4" rx="2" fill="#ffffff" opacity="0.72"/>
+  <rect x="89" y="57" width="16" height="4" rx="2" fill="#ffffff" opacity="0.5"/>
+  <rect x="124" y="45" width="104" height="9" rx="4.5" fill="#304760"/>
+  <rect x="124" y="60" width="58" height="5" rx="2.5" fill="#aebfd4"/>
+  <rect x="484" y="39" width="28" height="28" rx="8" fill="#f5f8fd" stroke="#dce5f0"/>
+  <circle cx="496" cy="51" r="4.5" fill="none" stroke="#7891ad" stroke-width="1.7"/>
+  <path d="M499.5 54.5L503 58" fill="none" stroke="#7891ad" stroke-width="1.7" stroke-linecap="round"/>
+  <rect x="520" y="39" width="28" height="28" rx="8" fill="#e9f1ff" stroke="#c6dafd"/>
+  <path d="M527 47H541M527 52H541M527 57H541" fill="none" stroke="#365fae" stroke-width="1.5" stroke-linecap="round"/>
+  <circle cx="531" cy="47" r="2.1" fill="#ffffff" stroke="#365fae" stroke-width="1.4"/>
+  <circle cx="537" cy="52" r="2.1" fill="#ffffff" stroke="#365fae" stroke-width="1.4"/>
+  <circle cx="533" cy="57" r="2.1" fill="#ffffff" stroke="#365fae" stroke-width="1.4"/>
+  <path d="M82 78H558" fill="none" stroke="#e7eef6" stroke-width="1.5"/>
+
+  <!-- Tinted containers show a root group and a nested group -->
+  <rect x="76" y="82" width="482" height="137" rx="14" fill="#f3f7ff" stroke="#dfeafb"/>
+  <rect x="130" y="136" width="420" height="79" rx="11" fill="#eaf3ff" stroke="#d2e2fb"/>
+
+  <!-- Root group row -->
+  <path d="M90.5 96.5L94 100l3.5-3.5" fill="none" stroke="#7890ad" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M116 89.5l8 4.1v9.8l-8 4.5-8-4.5v-9.8z" fill="#eaf2ff" stroke="#5879a0" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M108 93.6l8 4.3 8-4.3M116 97.9v10" fill="none" stroke="#5879a0" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="134" y="94" width="102" height="8" rx="4" fill="#304760"/>
+
+  <!-- Workspace inside the root group -->
+  <path d="M114.5 121.5L118 125l3.5-3.5" fill="none" stroke="#7890ad" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M131 115.5h6.5l2 2h7.5a2 2 0 0 1 2 2v2.5h-20v-4.5a2 2 0 0 1 2-2z" fill="#dce9ff" stroke="#2f6fed" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M127.8 121h20.7a1.5 1.5 0 0 1 1.5 1.8l-1.4 6.5a2 2 0 0 1-2 1.6h-15.8a2 2 0 0 1-2-1.8l-1.2-6.3a1.5 1.5 0 0 1 1.4-1.8z" fill="#eaf3ff" stroke="#2f6fed" stroke-width="1.5" stroke-linejoin="round"/>
+  <rect x="159" y="119" width="98" height="8" rx="4" fill="#2b425e"/>
+  <circle cx="272" cy="123" r="3" fill="#2f6fed"/>
+
+  <!-- Nested group inside the workspace -->
+  <path d="M138.5 147.5L142 151l3.5-3.5" fill="none" stroke="#5e7fa8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M164 140.5l8 4v9.2l-8 4.4-8-4.4v-9.2z" fill="#f5f9ff" stroke="#4f73a1" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M156 144.5l8 4.2 8-4.2M164 148.7v9.1" fill="none" stroke="#4f73a1" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="183" y="145" width="82" height="8" rx="4" fill="#34557e"/>
+
+  <!-- First session in the nested group -->
+  <rect x="180.5" y="167.5" width="15" height="11" rx="3" fill="#f8fbff" stroke="#607d9f" stroke-width="1.5"/>
+  <path d="M184 178.5l-1.5 4 4.5-4" fill="#f8fbff" stroke="#607d9f" stroke-width="1.5" stroke-linejoin="round"/>
+  <rect x="206" y="171" width="120" height="7" rx="3.5" fill="#5c7696"/>
+  <rect x="458" y="172" width="34" height="5" rx="2.5" fill="#c4d3e5"/>
+
+  <!-- Drop insertion line above the dragged session row -->
+  <path d="M177 184H535" fill="none" stroke="#2f6fed" stroke-width="2.4" stroke-linecap="round"/>
+  <circle cx="177" cy="184" r="2.8" fill="#2f6fed"/>
+
+  <!-- Lifted session row being reordered inside the group -->
+  <rect x="172" y="193" width="373" height="24" rx="9" fill="#b6cdee" opacity="0.62"/>
+  <rect x="167" y="189" width="373" height="24" rx="9" fill="#e5efff" stroke="#2f6fed" stroke-width="1.7"/>
+  <rect x="180.5" y="194" width="15" height="11" rx="3" fill="#ffffff" stroke="#245fc9" stroke-width="1.5"/>
+  <path d="M184 205l-1.5 4 4.5-4" fill="#ffffff" stroke="#245fc9" stroke-width="1.5" stroke-linejoin="round"/>
+  <rect x="206" y="197.5" width="126" height="7" rx="3.5" fill="#245fc9"/>
+  <rect x="458" y="198.5" width="30" height="5" rx="2.5" fill="#95b9ef"/>
+  <circle cx="514" cy="195" r="1.35" fill="#3f78d7"/>
+  <circle cx="520" cy="195" r="1.35" fill="#3f78d7"/>
+  <circle cx="514" cy="201" r="1.35" fill="#3f78d7"/>
+  <circle cx="520" cy="201" r="1.35" fill="#3f78d7"/>
+  <circle cx="514" cy="207" r="1.35" fill="#3f78d7"/>
+  <circle cx="520" cy="207" r="1.35" fill="#3f78d7"/>
+
+  <!-- Second root-level workspace and its session -->
+  <path d="M90.5 233.5L94 237l3.5-3.5" fill="none" stroke="#7890ad" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M131 227.5h6.5l2 2h7.5a2 2 0 0 1 2 2v2.5h-20v-4.5a2 2 0 0 1 2-2z" fill="#eef2f7" stroke="#758ba6" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M127.8 233h20.7a1.5 1.5 0 0 1 1.5 1.8l-1.4 6.5a2 2 0 0 1-2 1.6h-15.8a2 2 0 0 1-2-1.8l-1.2-6.3a1.5 1.5 0 0 1 1.4-1.8z" fill="#f7f9fc" stroke="#758ba6" stroke-width="1.5" stroke-linejoin="round"/>
+  <rect x="159" y="231" width="90" height="8" rx="4" fill="#40566f"/>
+  <rect x="155.5" y="248.5" width="15" height="11" rx="3" fill="#f8fbff" stroke="#7089a6" stroke-width="1.5"/>
+  <path d="M159 259.5l-1.5 4 4.5-4" fill="#f8fbff" stroke="#7089a6" stroke-width="1.5" stroke-linejoin="round"/>
+  <rect x="181" y="252" width="108" height="7" rx="3.5" fill="#7087a1"/>
+  <rect x="458" y="253" width="28" height="5" rx="2.5" fill="#cbd7e5"/>
+</svg>

@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Workspace Manager",
+    "description": "Organizes workspaces, sessions, and nested groups within a workspace into a unified tree, with drag-and-drop ordering, session moves between workspaces, safe session deletion, and cross-device workspace state sync",
+    "detail": "docs/DETAIL.md"
+  }
+}
