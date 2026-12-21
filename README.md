@@ -8,11 +8,12 @@ DSHWeb UI 工作区管理
 
 ## 环境要求
 
+当前版本: 0.1.1
+
 | 项目 | 要求 |
 |---|---|
-| DeepSeek Harness | `0.3.0-rc.3` |
+| DeepSeek Harness | `0.3.0-rc.3 || 0.3.0-rc.4` |
 | Node.js | `>=22.19.0` |
-| 界面 | DSH Web UI |
 
 ## 致谢
 

@@ -408,10 +408,9 @@ export function GroupedBrowser(props: OrganizeBrowserProps) {
     updateExpansion({ ...expansion, [key]: value })
   }
 
-  const isExpanded = (key: string, fallback: boolean): boolean => {
+  const isExpanded = (key: string): boolean => {
     if (searching) return true
-    const explicit = expansion[key]
-    return explicit === undefined ? fallback : explicit
+    return expansion[key] ?? true
   }
 
   const sessionVisibleAt = useCallback((sessionId: string, contextWorkspaceId: string | undefined): boolean => {
@@ -454,11 +453,10 @@ export function GroupedBrowser(props: OrganizeBrowserProps) {
     doc: currentDoc,
     workspaceIds,
     expansion,
-    activeWorkspaceId,
     ...(blankOwnerId !== undefined && main !== undefined ? { blankSessionId: String(main) } : {}),
     ...(blankOwnerId === undefined ? {} : { blankOwnerId }),
     isSessionVisible: sessionVisibleAt,
-  }), [currentDoc, workspaceIds, expansion, activeWorkspaceId, mainBlank, main, blankOwnerId, sessionVisibleAt])
+  }), [currentDoc, workspaceIds, expansion, mainBlank, main, blankOwnerId, sessionVisibleAt])
   const searchLayout = useMemo(() => layoutSearchResults(flatResults), [flatResults])
 
   /* ---------------------- menus ---------------------- */
@@ -912,7 +910,7 @@ export function GroupedBrowser(props: OrganizeBrowserProps) {
 
   const renderGroup = (group: GroupRecord, depth: number): ReactNode => {
     const key = `g:${group.id}`
-    const isOpen = isExpanded(key, true)
+    const isOpen = isExpanded(key)
     const role = treeIndex.groupRoles.get(group.id) ?? 'workspace'
     const isDragging = treeDrag?.ref.kind === 'group' && treeDrag.ref.id === group.id
     const groupRef: TreeNodeRef = { kind: 'group', id: group.id }
@@ -981,7 +979,7 @@ export function GroupedBrowser(props: OrganizeBrowserProps) {
     const workspaceId = String(workspace.workspaceId)
     const key = `ws:${workspaceId}`
     const label = workspaceLabel(workspace)
-    const isOpen = isExpanded(key, workspaceId === activeWorkspaceId)
+    const isOpen = isExpanded(key)
     const workspaceRef: TreeNodeRef = { kind: 'workspace', id: workspaceId }
     const isDragging = treeDrag?.ref.kind === 'workspace' && treeDrag.ref.id === workspaceId
     const spec = () => workspaceMenuSpec(workspace, label)

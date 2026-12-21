@@ -115,7 +115,7 @@ describe('flattened unified tree layout', () => {
     expect(markerTopForSlot(layout, { parent: { kind: 'root' }, index: 2 })).toBe(104)
   })
 
-  it('honors explicit collapse and the active-workspace expansion default', () => {
+  it('honors explicit collapse and expands workspaces by default', () => {
     const doc: GroupDocument = {
       revision: 1,
       groups: [{ id: 'g', name: 'Group' }],
@@ -138,7 +138,6 @@ describe('flattened unified tree layout', () => {
       doc,
       workspaceIds: new Set(['w1']),
       expansion: {},
-      activeWorkspaceId: 'w1',
       isSessionVisible: () => true,
     })
     expect(defaultWorkspace.rows.map(row => row.key)).toEqual(['group:g', 'workspace:w1', 'session:s1'])
@@ -147,7 +146,7 @@ describe('flattened unified tree layout', () => {
     const collapsedWorkspace = layoutTree({
       doc,
       workspaceIds: new Set(['w1']),
-      expansion: {},
+      expansion: { 'ws:w1': false },
       isSessionVisible: () => true,
     })
     expect(collapsedWorkspace.rows.map(row => row.key)).toEqual(['group:g', 'workspace:w1'])

@@ -185,7 +185,7 @@ function mount(input: MountInput) {
   })
   vi.stubGlobal('fetch', fetchMock)
 
-  const sessionList = {
+  let sessionList = {
     ids: input.rows.map(entry => entry.id),
     byId: Object.fromEntries(input.rows.map(entry => [entry.id, entry])),
     projectionsBySession: {},
@@ -269,6 +269,13 @@ function mount(input: MountInput) {
     bindScrollerRef,
     directoryFlow,
     workspaceSnapshot,
+    setSessions: (rows: SessionSummary[]) => {
+      sessionList = {
+        ...sessionList,
+        ids: rows.map(entry => entry.id),
+        byId: Object.fromEntries(rows.map(entry => [entry.id, entry])),
+      }
+    },
     releasePost: () => { postGates.shift()?.() },
     setRemoteExpansion: (next: ExpansionState) => {
       expansionVersion += 1
@@ -443,6 +450,67 @@ describe('group document load failure', () => {
 })
 
 describe('Host-synchronized disclosure preferences', () => {
+  it('keeps non-active workspaces open by default across a new-session switch and honors explicit collapse', async () => {
+    localStorage.setItem(EXPANSION_STORAGE_KEY, '{}')
+    const s1 = row('s1', { title: 'Alpha session', retainedBy: { mainView: 1 } as SessionSummary['retainedBy'] })
+    const s2 = row('s2', { title: 'Beta session' })
+    const doc: GroupDocument = {
+      ...emptyGroupDocument(),
+      orders: {
+        '': [
+          { kind: 'workspace', id: 'w1' },
+          { kind: 'workspace', id: 'w2' },
+          { kind: 'workspace', id: 'w3' },
+        ],
+        'workspace:w1': [{ kind: 'session', id: 's1' }],
+        'workspace:w2': [{ kind: 'session', id: 's2' }],
+      },
+    }
+    const { view, posts, rerender, setSessions, expansionPosts, services } = mount({
+      doc,
+      workspaces: [
+        workspace('w1', 'Alpha', ['s1']),
+        workspace('w2', 'Beta', ['s2']),
+        workspace('w3', 'Gamma', []),
+      ],
+      rows: [s1, s2],
+      hostExpansion: { version: 1, expansion: { 'ws:w3': false } },
+    })
+    const workspaceRow = (id: string): HTMLElement =>
+      view.container.querySelector(`[data-row-key="workspace:${id}"]`) as HTMLElement
+    await screen.findByText('Alpha session')
+    await screen.findByText('Beta session')
+    await waitFor(() => expect(workspaceRow('w3').getAttribute('aria-expanded')).toBe('false'))
+    expect(workspaceRow('w1').getAttribute('aria-expanded')).toBe('true')
+    expect(workspaceRow('w2').getAttribute('aria-expanded')).toBe('true')
+    expect(view.container.querySelector('[data-row-key="session:s1"]')).toBeTruthy()
+    expect(view.container.querySelector('[data-row-key="session:s2"]')).toBeTruthy()
+    expect(JSON.parse(localStorage.getItem(EXPANSION_STORAGE_KEY) ?? '{}')).toEqual({ 'ws:w3': false })
+
+    fireEvent.click(within(workspaceRow('w2')).getByLabelText(messages.newSession))
+    expect(services.startSession).toHaveBeenCalledWith('w2')
+    expect(workspaceRow('w1').getAttribute('aria-expanded')).toBe('true')
+    expect(workspaceRow('w2').getAttribute('aria-expanded')).toBe('true')
+
+    setSessions([
+      { ...s1, retainedBy: {} },
+      { ...s2, retainedBy: { mainView: 1 } as SessionSummary['retainedBy'] },
+    ])
+    rerender()
+    await waitFor(() => expect(workspaceRow('w1').querySelector('[data-icon="folder-open"]')).toBeTruthy())
+    expect(workspaceRow('w1').getAttribute('aria-expanded')).toBe('true')
+    expect(workspaceRow('w1').querySelector('[data-node-icon="workspace"]')?.classList.contains('active')).toBe(false)
+    expect(workspaceRow('w2').getAttribute('aria-expanded')).toBe('true')
+    expect(workspaceRow('w2').querySelector('[data-node-icon="workspace"]')?.classList.contains('active')).toBe(true)
+    expect(view.container.querySelector('[data-row-key="session:s1"]')).toBeTruthy()
+    expect(view.container.querySelector('[data-row-key="session:s2"]')).toBeTruthy()
+    expect(workspaceRow('w3').getAttribute('aria-expanded')).toBe('false')
+    await new Promise(resolve => setTimeout(resolve, 30))
+    expect(expansionPosts).toEqual([])
+    expect(posts).toEqual([])
+    expect(JSON.parse(localStorage.getItem(EXPANSION_STORAGE_KEY) ?? '{}')).toEqual({ 'ws:w3': false })
+  })
+
   it('applies a remote whole map without echoing it back and keeps preferences for nodes not seen yet', async () => {
     const { view, expansionPosts } = mount({
       ...richInput(),
@@ -662,15 +730,15 @@ describe('unified tree rendering', () => {
     expect(sessionGroupRow.querySelector('[data-node-icon="group"] .lucide-package')).toBeTruthy()
     fireEvent.click(sessionGroupRow)
 
-    // Workspace default folder open/close pair and active workspace color.
+    // Workspace default folder open/close pair, default expansion and active color.
     const workspaceRow = view.container.querySelector('[data-row-key="workspace:w1"]') as HTMLElement
     const workspaceSlot = workspaceRow.querySelector('[data-node-icon="workspace"]') as HTMLElement
     expect(workspaceSlot.classList.contains('active')).toBe(true)
     expect(workspaceSlot.querySelector('[data-icon="folder-open"]')).toBeTruthy()
     const gammaRow = view.container.querySelector('[data-row-key="workspace:w3"]') as HTMLElement
-    expect(gammaRow.querySelector('[data-node-icon="workspace"] [data-icon="folder-close"]')).toBeTruthy()
-    fireEvent.click(gammaRow)
     expect(gammaRow.querySelector('[data-node-icon="workspace"] [data-icon="folder-open"]')).toBeTruthy()
+    fireEvent.click(gammaRow)
+    expect(gammaRow.querySelector('[data-node-icon="workspace"] [data-icon="folder-close"]')).toBeTruthy()
 
     // Blank placeholder is fixed first in its workspace, not draggable, no actions.
     const blankRow = view.container.querySelector('[data-row-key="session:blank"]') as HTMLElement

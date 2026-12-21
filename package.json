@@ -1,6 +1,6 @@
 {
   "name": "dsh-workspace-manager",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "将 工作区 中 工作区、会话 与 可嵌套分组 组织成统一树，支持拖动排序、会话跨工作区迁移、会话安全删除 与 多设备工作区状态同步 | Organizes workspaces, sessions, and nested groups within a workspace into a unified tree, with drag-and-drop ordering, session moves between workspaces, safe session deletion, and cross-device workspace state sync",
   "keywords": [
@@ -17,7 +17,7 @@
   "type": "module",
   "engines": {
     "node": ">=22.19.0",
-    "dsh": "0.3.0-rc.3"
+    "dsh": "0.3.0-rc.3 || 0.3.0-rc.4"
   },
   "exports": {
     ".": {

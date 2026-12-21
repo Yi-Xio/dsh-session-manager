@@ -3362,7 +3362,7 @@ html[data-input-modality=keyboard] .dwo-row:focus-within .dwo-time { display:non
 * @returns rows in display order plus marker boundary positions.
 */
 function layoutTree(input) {
-	const { doc, workspaceIds, expansion, activeWorkspaceId, blankSessionId, blankOwnerId, isSessionVisible } = input;
+	const { doc, workspaceIds, expansion, blankSessionId, blankOwnerId, isSessionVisible } = input;
 	const groupIds = new Set(doc.groups.map((group) => group.id));
 	const rows = [];
 	const boundaryMaps = /* @__PURE__ */ new Map();
@@ -3433,7 +3433,7 @@ function layoutTree(input) {
 					kind: "workspace",
 					id: ref.id
 				};
-				if (expansion[`ws:${ref.id}`] ?? ref.id === activeWorkspaceId) processChildren(workspaceParent, childrenOfParent(doc, workspaceParent), depth + 1, ref.id, blankOwnerId === ref.id);
+				if (expansion[`ws:${ref.id}`] ?? true) processChildren(workspaceParent, childrenOfParent(doc, workspaceParent), depth + 1, ref.id, blankOwnerId === ref.id);
 				else recordBoundary(workspaceParent, 0);
 				continue;
 			}
@@ -4605,10 +4605,9 @@ function GroupedBrowser(props) {
 			[key]: value
 		});
 	};
-	const isExpanded = (key, fallback) => {
+	const isExpanded = (key) => {
 		if (searching) return true;
-		const explicit = expansion[key];
-		return explicit === void 0 ? fallback : explicit;
+		return expansion[key] ?? true;
 	};
 	const sessionVisibleAt = (0, react.useCallback)((sessionId, contextWorkspaceId) => {
 		const id = sessionId;
@@ -4659,7 +4658,6 @@ function GroupedBrowser(props) {
 		doc: currentDoc,
 		workspaceIds,
 		expansion,
-		activeWorkspaceId,
 		...blankOwnerId !== void 0 && main !== void 0 ? { blankSessionId: String(main) } : {},
 		...blankOwnerId === void 0 ? {} : { blankOwnerId },
 		isSessionVisible: sessionVisibleAt
@@ -4667,7 +4665,6 @@ function GroupedBrowser(props) {
 		currentDoc,
 		workspaceIds,
 		expansion,
-		activeWorkspaceId,
 		mainBlank,
 		main,
 		blankOwnerId,
@@ -5068,7 +5065,7 @@ function GroupedBrowser(props) {
 	};
 	const renderGroup = (group, depth) => {
 		const key = `g:${group.id}`;
-		const isOpen = isExpanded(key, true);
+		const isOpen = isExpanded(key);
 		const role = treeIndex.groupRoles.get(group.id) ?? "workspace";
 		const isDragging = treeDrag?.ref.kind === "group" && treeDrag.ref.id === group.id;
 		const groupRef = {
@@ -5153,7 +5150,7 @@ function GroupedBrowser(props) {
 		const workspaceId = String(workspace.workspaceId);
 		const key = `ws:${workspaceId}`;
 		const label = workspaceLabel(workspace);
-		const isOpen = isExpanded(key, workspaceId === activeWorkspaceId);
+		const isOpen = isExpanded(key);
 		const workspaceRef = {
 			kind: "workspace",
 			id: workspaceId

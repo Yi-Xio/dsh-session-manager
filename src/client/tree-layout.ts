@@ -56,8 +56,8 @@ export interface LayoutTreeInput {
   doc: GroupDocument
   /** Live official workspaces; stale references are skipped. */
   workspaceIds: ReadonlySet<string>
+  /** Explicit disclosure overrides; missing groups and workspaces default open. */
   expansion: Readonly<Record<string, boolean>>
-  activeWorkspaceId?: string
   blankSessionId?: string
   blankOwnerId?: string
   /** Whether one persisted or unowned session belongs in the tree. */
@@ -76,7 +76,7 @@ export interface SearchResultRow {
  * @returns rows in display order plus marker boundary positions.
  */
 export function layoutTree(input: LayoutTreeInput): TreeLayout {
-  const { doc, workspaceIds, expansion, activeWorkspaceId, blankSessionId, blankOwnerId, isSessionVisible } = input
+  const { doc, workspaceIds, expansion, blankSessionId, blankOwnerId, isSessionVisible } = input
   const groupIds = new Set(doc.groups.map(group => group.id))
   const rows: FlatTreeRow[] = []
   const boundaryMaps = new Map<string, Map<number, number>>()
@@ -156,7 +156,7 @@ export function layoutTree(input: LayoutTreeInput): TreeLayout {
           height: GROUP_ROW_HEIGHT,
         })
         const workspaceParent: TreeParent = { kind: 'workspace', id: ref.id }
-        if (expansion[`ws:${ref.id}`] ?? ref.id === activeWorkspaceId) {
+        if (expansion[`ws:${ref.id}`] ?? true) {
           processChildren(
             workspaceParent,
             childrenOfParent(doc, workspaceParent),
