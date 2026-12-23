@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { GroupDocument, TreeNodeRef } from '../src/shared/contract.ts'
 import {
   dropZoneAt,
+  markerBoundaryForSlot,
   resolveDropSlot,
   resolveRootEndSlot,
   sessionDropSideAt,
@@ -367,5 +368,59 @@ describe('root tail resolution', () => {
     // Owned session and session-level group cannot live at root.
     expect(resolveRootEndSlot(doc, owned('s1', 'w1'))).toBeUndefined()
     expect(resolveRootEndSlot(doc, { ref: grp('sg') })).toBeUndefined()
+  })
+})
+
+describe('layout marker boundary mapping', () => {
+  it('moves past-source same-parent slots to the following boundary in the original layout', () => {
+    const doc = baseDoc()
+    const source = owned('s1', 'w1')
+    const afterSibling = resolve(doc, source, ses('s2'), 30)
+    expect(afterSibling).toMatchObject({
+      parent: { kind: 'workspace', id: 'w1' },
+      index: 2,
+    })
+    expect(markerBoundaryForSlot(doc, source, afterSibling!)).toEqual({
+      parent: { kind: 'workspace', id: 'w1' },
+      index: 3,
+    })
+
+    // At or before the source index the slot already names the right gap.
+    expect(markerBoundaryForSlot(doc, source, {
+      parent: { kind: 'workspace', id: 'w1' },
+      index: 1,
+    })).toEqual({
+      parent: { kind: 'workspace', id: 'w1' },
+      index: 1,
+    })
+    expect(markerBoundaryForSlot(doc, source, {
+      parent: { kind: 'workspace', id: 'w1' },
+      index: 0,
+    })).toEqual({
+      parent: { kind: 'workspace', id: 'w1' },
+      index: 0,
+    })
+  })
+
+  it('keeps cross-parent slots unchanged and ignores a missing or absent source', () => {
+    const doc = baseDoc()
+    const source = owned('s1', 'w1')
+    const crossParent = resolve(doc, source, ses('s5'), 30)
+    expect(crossParent).toMatchObject({
+      parent: { kind: 'workspace', id: 'w2' },
+      index: 1,
+    })
+    expect(markerBoundaryForSlot(doc, source, crossParent!)).toEqual({
+      parent: { kind: 'workspace', id: 'w2' },
+      index: 1,
+    })
+    expect(markerBoundaryForSlot(doc, owned('missing', 'w1'), crossParent!)).toEqual({
+      parent: { kind: 'workspace', id: 'w2' },
+      index: 1,
+    })
+    expect(markerBoundaryForSlot(doc, null, crossParent!)).toEqual({
+      parent: { kind: 'workspace', id: 'w2' },
+      index: 1,
+    })
   })
 })

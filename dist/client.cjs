@@ -1800,6 +1800,158 @@ async function submitBrowserDialog(current, name, deps) {
 			return;
 	}
 }
+// src/client/drag.ts
+/**
+* Pure unified drop-slot resolution.
+*
+* Every legal drag resolves to one exact `parent + index + depth` slot rather
+* than an abstract "into" gesture. Geometry only selects between the legal
+* sibling/container outcomes; invalid targets return `undefined` so no
+* indicator is drawn and no action can run from them.
+*/
+/** Split a row into before / middle / after thirds. */
+function dropZoneAt(offsetY, height) {
+	const ratio = offsetY / Math.max(1, height);
+	if (ratio < .3) return "before";
+	if (ratio > .7) return "after";
+	return "into";
+}
+/** Split a row into upper / lower halves. */
+function sessionDropSideAt(offsetY, height) {
+	return offsetY / Math.max(1, height) < .5 ? "before" : "after";
+}
+/**
+* Whether a drag source may be placed under one parent.
+*
+* Non-session nodes use the tree's role/scope/cycle rules. Session placement
+* additionally checks official ownership: an owned session can only stay
+* inside that workspace, while an unowned session can sort at the root or move
+* into a workspace/session-level group (which requires confirmation).
+*/
+function canPlaceSource(doc, treeIndex, source, parent) {
+	if (!treeIndex.locations.has(nodeKey(source.ref))) return false;
+	if (source.ref.kind !== "session") return canMoveNode(doc, source.ref, parent, treeIndex);
+	if (parent.kind === "root") return source.sessionOwner === void 0;
+	if (parent.kind === "workspace") return true;
+	return parent.kind === "group" && treeIndex.groupRoles.get(parent.id) === "session";
+}
+/** Build one exact slot and derive its depth/scope/confirmation flag. */
+function makeSlot(treeIndex, source, parent, index) {
+	const workspaceId = workspaceIdOfParent(treeIndex, parent);
+	const requiresConfirm = source.ref.kind === "session" && workspaceId !== void 0 && source.sessionOwner !== workspaceId;
+	return {
+		parent,
+		index,
+		depth: childDepth(treeIndex, parent),
+		...workspaceId === void 0 ? {} : { workspaceId },
+		requiresConfirm
+	};
+}
+/** Final end index of a container parent after removing a direct source child. */
+function containerEndIndex(doc, sourceLocationParent, containerParent) {
+	const children = childrenOfParent(doc, containerParent);
+	return Math.max(0, children.length - (sameParent(sourceLocationParent, containerParent) ? 1 : 0));
+}
+/**
+* Resolve one row dragover/drop into an exact drop slot.
+* @param doc - current unified tree document.
+* @param source - dragging node and session ownership.
+* @param target - row under the pointer.
+* @param geometry - pointer offset, row height and container expansion.
+* @returns the exact slot, or `undefined` when the target is invalid.
+*/
+function resolveDropSlot(doc, source, target, geometry) {
+	const treeIndex = indexTree(doc);
+	const sourceLocation = treeIndex.locations.get(nodeKey(source.ref));
+	const targetLocation = treeIndex.locations.get(nodeKey(target));
+	if (sourceLocation === void 0 || targetLocation === void 0) return void 0;
+	if (sameNodeRef(source.ref, target)) return void 0;
+	const canSibling = canPlaceSource(doc, treeIndex, source, targetLocation.parent);
+	let canContainer = false;
+	let containerParent;
+	if (target.kind === "group" || target.kind === "workspace") {
+		containerParent = target.kind === "group" ? {
+			kind: "group",
+			id: target.id
+		} : {
+			kind: "workspace",
+			id: target.id
+		};
+		canContainer = canPlaceSource(doc, treeIndex, source, containerParent);
+	}
+	if (!canSibling && !canContainer) return void 0;
+	if (containerParent !== void 0) {
+		const intoFirst = () => makeSlot(treeIndex, source, containerParent, 0);
+		const intoLast = () => makeSlot(treeIndex, source, containerParent, containerEndIndex(doc, sourceLocation.parent, containerParent));
+		const siblingBefore = () => makeSlot(treeIndex, source, targetLocation.parent, siblingIndexFor(doc, sourceLocation.parent, source.ref, target, targetLocation.parent, "before"));
+		const siblingAfter = () => makeSlot(treeIndex, source, targetLocation.parent, siblingIndexFor(doc, sourceLocation.parent, source.ref, target, targetLocation.parent, "after"));
+		if (canSibling && canContainer) {
+			const zone = dropZoneAt(geometry.offsetY, geometry.height);
+			if (zone === "before") return siblingBefore();
+			if (zone === "after") return siblingAfter();
+			return intoFirst();
+		}
+		if (canSibling) return sessionDropSideAt(geometry.offsetY, geometry.height) === "before" ? siblingBefore() : siblingAfter();
+		if (!geometry.targetExpanded) return intoFirst();
+		return sessionDropSideAt(geometry.offsetY, geometry.height) === "before" ? intoFirst() : intoLast();
+	}
+	const side = sessionDropSideAt(geometry.offsetY, geometry.height);
+	return makeSlot(treeIndex, source, targetLocation.parent, siblingIndexFor(doc, sourceLocation.parent, source.ref, target, targetLocation.parent, side));
+}
+/** Compute the final sibling insertion index accounting for source removal. */
+function siblingIndexFor(doc, sourceParent, source, target, targetParent, side) {
+	const children = childrenOfParent(doc, targetParent);
+	const targetIndex = children.findIndex((ref) => sameNodeRef(ref, target));
+	if (targetIndex === -1) return 0;
+	const sameParentList = sameParent(sourceParent, targetParent);
+	const sourceIndex = sameParentList ? children.findIndex((ref) => sameNodeRef(ref, source)) : -1;
+	const adjustment = sameParentList && sourceIndex !== -1 && sourceIndex < targetIndex ? 1 : 0;
+	return side === "before" ? Math.max(0, targetIndex - adjustment) : targetIndex + 1 - adjustment;
+}
+/**
+* Resolve dropping on the root list's blank tail area.
+* @returns the root end slot, or `undefined` when the source cannot live at root.
+*/
+function resolveRootEndSlot(doc, source) {
+	const treeIndex = indexTree(doc);
+	const sourceLocation = treeIndex.locations.get(nodeKey(source.ref));
+	if (sourceLocation === void 0) return void 0;
+	if (!canPlaceSource(doc, treeIndex, source, { kind: "root" })) return void 0;
+	const rootChildren = doc.orders[""] ?? [];
+	return {
+		parent: { kind: "root" },
+		index: sameParent(sourceLocation.parent, { kind: "root" }) ? Math.max(0, rootChildren.length - 1) : rootChildren.length,
+		depth: 0,
+		requiresConfirm: false
+	};
+}
+/**
+* Map a final drop slot onto the matching boundary in the pre-drop layout.
+*
+* The layout still renders the dragged source at its old index, while
+* `slot.index` already excludes it. For a same-parent move past the source's
+* old position, the visible insertion gap is therefore one original boundary
+* later than the final index. Other slots map to the same boundary.
+* @param doc - current tree document, still containing the source.
+* @param source - active drag source, or `null` when none is active.
+* @param slot - resolved final drop slot.
+* @returns the parent and boundary index to look up in the layout.
+*/
+function markerBoundaryForSlot(doc, source, slot) {
+	const unchanged = {
+		parent: slot.parent,
+		index: slot.index
+	};
+	if (source === null) return unchanged;
+	const sourceLocation = indexTree(doc).locations.get(nodeKey(source.ref));
+	if (sourceLocation === void 0 || !sameParent(sourceLocation.parent, slot.parent)) return unchanged;
+	const sourceIndex = childrenOfParent(doc, sourceLocation.parent).findIndex((ref) => sameNodeRef(ref, source.ref));
+	if (sourceIndex === -1 || sourceIndex >= slot.index) return unchanged;
+	return {
+		parent: slot.parent,
+		index: slot.index + 1
+	};
+}
 // src/client/groups.ts
 /**
 * Client transport for the unified tree document plus disclosure preferences.
@@ -4045,131 +4197,6 @@ function useHostExpansion(options = {}) {
 		updateExpansion
 	};
 }
-// src/client/drag.ts
-/**
-* Pure unified drop-slot resolution.
-*
-* Every legal drag resolves to one exact `parent + index + depth` slot rather
-* than an abstract "into" gesture. Geometry only selects between the legal
-* sibling/container outcomes; invalid targets return `undefined` so no
-* indicator is drawn and no action can run from them.
-*/
-/** Split a row into before / middle / after thirds. */
-function dropZoneAt(offsetY, height) {
-	const ratio = offsetY / Math.max(1, height);
-	if (ratio < .3) return "before";
-	if (ratio > .7) return "after";
-	return "into";
-}
-/** Split a row into upper / lower halves. */
-function sessionDropSideAt(offsetY, height) {
-	return offsetY / Math.max(1, height) < .5 ? "before" : "after";
-}
-/**
-* Whether a drag source may be placed under one parent.
-*
-* Non-session nodes use the tree's role/scope/cycle rules. Session placement
-* additionally checks official ownership: an owned session can only stay
-* inside that workspace, while an unowned session can sort at the root or move
-* into a workspace/session-level group (which requires confirmation).
-*/
-function canPlaceSource(doc, treeIndex, source, parent) {
-	if (!treeIndex.locations.has(nodeKey(source.ref))) return false;
-	if (source.ref.kind !== "session") return canMoveNode(doc, source.ref, parent, treeIndex);
-	if (parent.kind === "root") return source.sessionOwner === void 0;
-	if (parent.kind === "workspace") return true;
-	return parent.kind === "group" && treeIndex.groupRoles.get(parent.id) === "session";
-}
-/** Build one exact slot and derive its depth/scope/confirmation flag. */
-function makeSlot(treeIndex, source, parent, index) {
-	const workspaceId = workspaceIdOfParent(treeIndex, parent);
-	const requiresConfirm = source.ref.kind === "session" && workspaceId !== void 0 && source.sessionOwner !== workspaceId;
-	return {
-		parent,
-		index,
-		depth: childDepth(treeIndex, parent),
-		...workspaceId === void 0 ? {} : { workspaceId },
-		requiresConfirm
-	};
-}
-/** Final end index of a container parent after removing a direct source child. */
-function containerEndIndex(doc, sourceLocationParent, containerParent) {
-	const children = childrenOfParent(doc, containerParent);
-	return Math.max(0, children.length - (sameParent(sourceLocationParent, containerParent) ? 1 : 0));
-}
-/**
-* Resolve one row dragover/drop into an exact drop slot.
-* @param doc - current unified tree document.
-* @param source - dragging node and session ownership.
-* @param target - row under the pointer.
-* @param geometry - pointer offset, row height and container expansion.
-* @returns the exact slot, or `undefined` when the target is invalid.
-*/
-function resolveDropSlot(doc, source, target, geometry) {
-	const treeIndex = indexTree(doc);
-	const sourceLocation = treeIndex.locations.get(nodeKey(source.ref));
-	const targetLocation = treeIndex.locations.get(nodeKey(target));
-	if (sourceLocation === void 0 || targetLocation === void 0) return void 0;
-	if (sameNodeRef(source.ref, target)) return void 0;
-	const canSibling = canPlaceSource(doc, treeIndex, source, targetLocation.parent);
-	let canContainer = false;
-	let containerParent;
-	if (target.kind === "group" || target.kind === "workspace") {
-		containerParent = target.kind === "group" ? {
-			kind: "group",
-			id: target.id
-		} : {
-			kind: "workspace",
-			id: target.id
-		};
-		canContainer = canPlaceSource(doc, treeIndex, source, containerParent);
-	}
-	if (!canSibling && !canContainer) return void 0;
-	if (containerParent !== void 0) {
-		const intoFirst = () => makeSlot(treeIndex, source, containerParent, 0);
-		const intoLast = () => makeSlot(treeIndex, source, containerParent, containerEndIndex(doc, sourceLocation.parent, containerParent));
-		const siblingBefore = () => makeSlot(treeIndex, source, targetLocation.parent, siblingIndexFor(doc, sourceLocation.parent, source.ref, target, targetLocation.parent, "before"));
-		const siblingAfter = () => makeSlot(treeIndex, source, targetLocation.parent, siblingIndexFor(doc, sourceLocation.parent, source.ref, target, targetLocation.parent, "after"));
-		if (canSibling && canContainer) {
-			const zone = dropZoneAt(geometry.offsetY, geometry.height);
-			if (zone === "before") return siblingBefore();
-			if (zone === "after") return siblingAfter();
-			return intoFirst();
-		}
-		if (canSibling) return sessionDropSideAt(geometry.offsetY, geometry.height) === "before" ? siblingBefore() : siblingAfter();
-		if (!geometry.targetExpanded) return intoFirst();
-		return sessionDropSideAt(geometry.offsetY, geometry.height) === "before" ? intoFirst() : intoLast();
-	}
-	const side = sessionDropSideAt(geometry.offsetY, geometry.height);
-	return makeSlot(treeIndex, source, targetLocation.parent, siblingIndexFor(doc, sourceLocation.parent, source.ref, target, targetLocation.parent, side));
-}
-/** Compute the final sibling insertion index accounting for source removal. */
-function siblingIndexFor(doc, sourceParent, source, target, targetParent, side) {
-	const children = childrenOfParent(doc, targetParent);
-	const targetIndex = children.findIndex((ref) => sameNodeRef(ref, target));
-	if (targetIndex === -1) return 0;
-	const sameParentList = sameParent(sourceParent, targetParent);
-	const sourceIndex = sameParentList ? children.findIndex((ref) => sameNodeRef(ref, source)) : -1;
-	const adjustment = sameParentList && sourceIndex !== -1 && sourceIndex < targetIndex ? 1 : 0;
-	return side === "before" ? Math.max(0, targetIndex - adjustment) : targetIndex + 1 - adjustment;
-}
-/**
-* Resolve dropping on the root list's blank tail area.
-* @returns the root end slot, or `undefined` when the source cannot live at root.
-*/
-function resolveRootEndSlot(doc, source) {
-	const treeIndex = indexTree(doc);
-	const sourceLocation = treeIndex.locations.get(nodeKey(source.ref));
-	if (sourceLocation === void 0) return void 0;
-	if (!canPlaceSource(doc, treeIndex, source, { kind: "root" })) return void 0;
-	const rootChildren = doc.orders[""] ?? [];
-	return {
-		parent: { kind: "root" },
-		index: sameParent(sourceLocation.parent, { kind: "root" }) ? Math.max(0, rootChildren.length - 1) : rootChildren.length,
-		depth: 0,
-		requiresConfirm: false
-	};
-}
 // src/client/use-tree-drag.ts
 /**
 * Tree drag state and drop handlers shared by workspace, group and session rows.
@@ -5326,7 +5353,7 @@ function GroupedBrowser(props) {
 		]
 	});
 	const activeRows = searching ? searchLayout.rows : treeLayout.rows;
-	const dropMarkerTop = !searching && dropSlot !== void 0 ? markerTopForSlot(treeLayout, dropSlot) : void 0;
+	const dropMarkerTop = !searching && dropSlot !== void 0 ? markerTopForSlot(treeLayout, markerBoundaryForSlot(currentDoc, treeDrag, dropSlot)) : void 0;
 	const dropMarker = dropMarkerTop === void 0 || dropSlot === void 0 ? void 0 : /* @__PURE__ */ (0, react_jsx_runtime.jsx)(DropMarker, {
 		top: dropMarkerTop,
 		depth: dropSlot.depth,

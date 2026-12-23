@@ -59,6 +59,7 @@ import { reconcileDocument } from '../shared/reconcile.ts'
 import type { MenuAction, OrganizeBrowserProps, SessionMenuTarget } from './contract.ts'
 import { DialogHost, dialogKey, type Dialog } from './dialogs.tsx'
 import { submitBrowserDialog } from './dialog-submit.ts'
+import { markerBoundaryForSlot } from './drag.ts'
 import { actionErrorMessage, withDetail } from './feedback.ts'
 import { pruneExpansion } from './groups.ts'
 import { messagesFrom } from './i18n.ts'
@@ -1164,7 +1165,7 @@ export function GroupedBrowser(props: OrganizeBrowserProps) {
 
   const activeRows = searching ? searchLayout.rows : treeLayout.rows
   const dropMarkerTop = !searching && dropSlot !== undefined
-    ? markerTopForSlot(treeLayout, dropSlot)
+    ? markerTopForSlot(treeLayout, markerBoundaryForSlot(currentDoc, treeDrag, dropSlot))
     : undefined
   const dropMarker = dropMarkerTop === undefined || dropSlot === undefined
     ? undefined

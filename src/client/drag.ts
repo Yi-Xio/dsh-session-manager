@@ -233,3 +233,30 @@ export function resolveRootEndSlot(doc: GroupDocument, source: DragSource): Drop
   const index = sourceAtRoot ? Math.max(0, rootChildren.length - 1) : rootChildren.length
   return { parent: { kind: 'root' }, index, depth: 0, requiresConfirm: false }
 }
+
+/**
+ * Map a final drop slot onto the matching boundary in the pre-drop layout.
+ *
+ * The layout still renders the dragged source at its old index, while
+ * `slot.index` already excludes it. For a same-parent move past the source's
+ * old position, the visible insertion gap is therefore one original boundary
+ * later than the final index. Other slots map to the same boundary.
+ * @param doc - current tree document, still containing the source.
+ * @param source - active drag source, or `null` when none is active.
+ * @param slot - resolved final drop slot.
+ * @returns the parent and boundary index to look up in the layout.
+ */
+export function markerBoundaryForSlot(
+  doc: GroupDocument,
+  source: DragSource | null,
+  slot: Pick<DropSlot, 'parent' | 'index'>,
+): Pick<DropSlot, 'parent' | 'index'> {
+  const unchanged = { parent: slot.parent, index: slot.index }
+  if (source === null) return unchanged
+  const sourceLocation = indexTree(doc).locations.get(nodeKey(source.ref))
+  if (sourceLocation === undefined || !sameParent(sourceLocation.parent, slot.parent)) return unchanged
+  const sourceIndex = childrenOfParent(doc, sourceLocation.parent)
+    .findIndex(ref => sameNodeRef(ref, source.ref))
+  if (sourceIndex === -1 || sourceIndex >= slot.index) return unchanged
+  return { parent: slot.parent, index: slot.index + 1 }
+}

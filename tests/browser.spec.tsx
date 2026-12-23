@@ -1854,6 +1854,45 @@ describe('unified drag, indicators and workspace moves', () => {
     expect(view.container.querySelector('[data-row-key="session:s2"]')?.getAttribute('data-dragging')).toBeNull()
   })
 
+  it('shows the insertion line after a later sibling when its final index already accounts for the dragged source', async () => {
+    const doc: GroupDocument = {
+      ...emptyGroupDocument(),
+      orders: {
+        '': [{ kind: 'workspace', id: 'w1' }],
+        'workspace:w1': [
+          { kind: 'session', id: 's1' },
+          { kind: 'session', id: 's2' },
+          { kind: 'session', id: 's3' },
+        ],
+      },
+    }
+    const { view, posts } = mount({
+      doc,
+      workspaces: [workspace('w1', 'Alpha', ['s1', 's2', 's3'])],
+      rows: [row('s1', { title: 'Deploy' }), row('s2', { title: 'Subscription' }), row('s3', { title: 'Other' })],
+    })
+    await screen.findByText('Deploy')
+    const source = view.container.querySelector('[data-row-key="session:s1"]') as HTMLElement
+    const target = view.container.querySelector('[data-row-key="session:s2"]') as HTMLElement
+    const next = view.container.querySelector('[data-row-key="session:s3"]') as HTMLElement
+    rowHeight(target, 34)
+    const dataTransfer = dragData()
+    fireEvent(source, dragEvent('dragstart', dataTransfer))
+    fireEvent(target, dragEvent('dragover', dataTransfer, 30))
+    const marker = view.container.querySelector('.dwo-drop-marker') as HTMLElement
+    expect(marker.style.top).toBe('104px')
+    expect(target.compareDocumentPosition(marker) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(marker.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    fireEvent(target, dragEvent('drop', dataTransfer, 30))
+    await waitFor(() => expect(posts.length).toBeGreaterThan(0))
+    expect(posts.at(-1)?.orders['workspace:w1']).toEqual([
+      { kind: 'session', id: 's2' },
+      { kind: 'session', id: 's1' },
+      { kind: 'session', id: 's3' },
+    ])
+    await waitFor(() => expect(view.container.querySelector('.dwo-drop-marker')).toBeNull())
+  })
+
   it('clears an active drag and drop marker when entering search mode', async () => {
     const doc: GroupDocument = {
       ...emptyGroupDocument(),
