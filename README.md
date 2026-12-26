@@ -12,8 +12,10 @@ DSHWeb UI 工作区管理
 
 | 项目 | 要求 |
 |---|---|
-| DeepSeek Harness | `0.3.0-rc.3 || 0.3.0-rc.4` |
+| DeepSeek Harness | `>=0.3.0-rc.3` |
 | Node.js | `>=22.19.0` |
+
+DSH 仅设最低版本，后续版本默认兼容。
 
 ## 致谢
 
